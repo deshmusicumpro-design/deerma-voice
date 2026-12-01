@@ -1,0 +1,33 @@
+name: iOS IPA for Feather
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/ios-feather]
+    paths: ['DeermaVoiceMobile-0.1.0-iOS-Builder.zip', '.github/workflows/ios-feather.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-feather-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Unpack iOS project
+        run: unzip -q DeermaVoiceMobile-0.1.0-iOS-Builder.zip -d ios-source
+      - name: Validate embedded presets
+        run: python3 ios-source/ios/validate.py
+      - name: Test protocol and build arm64 IPA
+        run: bash ios-source/ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeermaVoiceMobile-0.1.0-Feather
+          path: |
+            ios-source/build/DeermaVoiceMobile-0.1.0-Feather.ipa
+            ios-source/build/SHA256.txt
+          if-no-files-found: error
+          retention-days: 30
